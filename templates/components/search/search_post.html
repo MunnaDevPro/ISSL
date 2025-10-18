@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% load static %} 
+
+{% block content %}
+
+{% load static %}
+
+<div class="text-center mt-6 mb-4">
+  <h1 class="text-2xl md:text-3xl font-bold">
+    {{ category.name }}
+  </h1>
+</div>
+
+<div class="blog-card mt-8 px-6 gap-5 grid md:grid-cols-4 grid-cols-2">
+  {% for post in posts %}
+  <div class="card hover:cursor">
+    <figure>
+      {% if post.featured_image %}
+        <img class="w-full h-40 object-cover rounded-t-xl" src="{{ post.featured_image.url }}" alt="{{ post.title }}" />
+      {% elif post.featured_image_url %}
+        <img class="w-full h-40 object-cover rounded-t-xl" src="{{ post.featured_image_url }}" alt="{{ post.title }}" />
+      {% else %}
+        <img class="w-full h-40 object-cover rounded-t-xl" src="{% static 'image/placeholder.png' %}" alt="No Image Available" />
+      {% endif %}
+    </figure>
+
+    <div class="flex card-actions justify-between items-center mt-3 mx-2">
+      <div class="badge badge-outline">{{ post.category.name }}</div>
+      <p class="text-xs text-gray-500 mt-2">📅 {{ post.updated_at|date:"M d, Y" }}</p>
+    </div>
+
+    <div class="card-body p-2">
+      <h2 class="card-title">{{ post.title|truncatewords:10 }}</h2>
+      <p>
+        {{ post.description|truncatewords:20 }}
+        <a href="#">more</a>
+      </p>
+    </div>
+  </div>
+  {% empty %}
+    <p class="text-center col-span-full">No Blog post available at the moment</p>
+  {% endfor %}
+</div>
+
+
+{% endblock content %}

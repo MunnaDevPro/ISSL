@@ -1,0 +1,64 @@
+{% load static %}
+
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mt-6 px-3">
+  {% for blog in blogs|slice:"10" %}
+  <a href="{% url 'blog_details' blog.slug %}"
+     hx-get="{% url 'blog_partial' blog.slug %}" 
+     hx-target="#content" 
+     hx-push-url="{% url 'blog_details' blog.slug %}"
+     hx-swap="innerHTML"
+     class="bg-white rounded-xl overflow-hidden hover:drop-shadow-xl duration-200 pb-2">
+
+    <!-- Image section -->
+    <div class="relative">
+      {% if blog.featured_image %}
+      <img src="{{ blog.featured_image.url }}" alt="{{ blog.title }}" class="w-full h-44 object-cover rounded-sm">
+      {% elif blog.featured_image_url %}
+      <img src="{{ blog.featured_image_url }}" alt="{{ blog.title }}" class="w-full h-44 object-cover rounded-sm">
+      {% else %}
+      <img src="{% static 'image/placeholder-5.png' %}" alt="{{ blog.title }}"
+        class="w-full h-44 object-cover rounded-sm">
+      {% endif %}
+    </div>
+
+    <!-- Category name and date -->
+    <div class="flex flex-row items-center justify-between mt-2 px-3 py-2">
+      <span
+        class="bg-blue-100 text-gray-800 px-3 py-1 text-xs rounded-full font-medium hover:bg-blue-500 hover:text-white duration-300">
+        {{ blog.category.name|truncatewords:1 }}
+      </span>
+      <p class="text-gray-500 text-sm">
+        {{ blog.created_at|date:"d M, Y" }}
+      </p>
+    </div>
+
+    <!-- Title & Description -->
+    <div class="mb-2 px-3">
+      <h3 class="font-semibold text-gray-800 text-md line-clamp-1 hover:text-blue-500 duration-300">
+        {{ blog.title }}
+      </h3>
+      <div class="mt-2">
+        <p class="text-gray-500 font-normal text-xs h-15">
+          {{ blog.description|truncatechars:140 }}
+        </p>
+      </div>
+    </div>
+    
+    <!-- Read more & Stats -->
+    <div class="flex items-center justify-between px-3">
+      <span class="flex flex-row gap-1 text-xs items-center text-blue-500 font-normal group cursor-pointer">
+        Read more
+        <i
+          class="fa-solid fa-arrow-right text-[10px] transform transition-transform duration-300 group-hover:translate-x-2"></i>
+      </span>
+
+      <div class="flex items-center text-gray-600 text-sm gap-5">
+        <span class="flex items-center gap-1"><i class="fa-solid fa-eye"></i>{{ blog.views }}</span>
+        <span class="flex items-center gap-1"><i class="fa-solid fa-thumbs-up"></i>{{ blog.reactions.count }}</span>
+        <span class="flex items-center gap-1"><i class="fa-solid fa-share-nodes"></i>{{ blog.shares.count }}</span>
+      </div>
+    </div>
+
+  </a>
+  {% endfor %}
+</div>

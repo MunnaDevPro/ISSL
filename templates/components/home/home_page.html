@@ -1,0 +1,407 @@
+{% load static %} {% block content %}
+
+<!-- Main Content -->
+<div class="flex-1 min-h-screen transition-all duration-300 lg:ml-0 mx-auto">
+  <div class="hero_section grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 w-full px-3 pt-16 lg:pt-4">
+
+    <!-- Left Section Carousel and Blogs and Add -->
+    <div class="md:col-span-2 flex flex-col gap-y-4 lg:gap-y-6">
+      <!-- Enhanced Blog Carousel -->
+      <div class="blog-carousel relative rounded-2xl shadow-lg overflow-hidden group" x-data="blogCarousel()">
+        <div class="carousel-container relative h-48 sm:h-64 md:h-80 lg:h-96">
+          
+          {% for blog in carousel_blogs %}
+          <div class="carousel-slide absolute inset-0 transition-all duration-500 ease-in-out"
+               :class="currentSlide === {{ forloop.counter0 }} ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-full'"
+               x-show="currentSlide === {{ forloop.counter0 }}">
+            
+            <!-- Background Image -->
+            <div class="absolute inset-0">
+              {% if blog.featured_image %}
+                <img src="{{ blog.featured_image.url }}" 
+                     class="w-full h-full object-cover" 
+                     alt="{{ blog.title }}" />
+              {% elif blog.featured_image_url %}
+                <img src="{{ blog.featured_image_url }}" 
+                     class="w-full h-full object-cover" 
+                     alt="{{ blog.title }}" />
+              {% else %}
+                <img src="{% static 'image/placeholder-5.png' %}" 
+                     class="w-full h-full object-cover" 
+                     alt="Placeholder" />
+              {% endif %}
+              
+              <!-- Dark overlay for text readability -->
+              <div class="absolute inset-0 bg-black/40"></div>
+            </div>
+
+            <!-- Content Overlay -->
+            <div class="absolute inset-0 flex flex-col justify-end p-4 sm:p-6 md:p-8">
+              <div class="text-white space-y-2 sm:space-y-3 md:space-y-4 max-w-4xl">
+                <!-- Category Badge -->
+                {% if blog.category %}
+                <div class="inline-block">
+                  <span class="px-2 py-1 bg-blue-500/80 rounded-full text-xs sm:text-sm font-medium backdrop-blur-sm">
+                    {{ blog.category.name }}
+                  </span>
+                </div>
+                {% endif %}
+
+                <!-- Title -->
+                <h2 class="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold leading-tight line-clamp-2">
+                  {{ blog.title }}
+                </h2>
+
+                <!-- Description -->
+                <p class="text-sm sm:text-sm md:text-md text-gray-100 line-clamp-2 sm:line-clamp-3 max-w-2xl">
+                  {{ blog.description|truncatewords:20 }}
+                </p>
+
+                <!-- Author and Date -->
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+                  <div class="flex items-center gap-2 text-xs sm:text-sm text-gray-300">
+                    <span>By {{ blog.author.first_name }} {{ blog.author.last_name }}</span>
+                    <span>•</span>
+                    <span>{{ blog.created_at|date:"M d, Y" }}</span>
+                  </div>
+
+                  <!-- See More Button -->
+                  <a href="{% url 'blog_details' blog.slug %}" 
+                     hx-get="{% url 'blog_partial' blog.slug %}" 
+                     hx-target="#content" 
+                     hx-push-url="{% url 'blog_details' blog.slug %}"
+                     hx-swap="innerHTML"
+                     class="inline-flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg text-white text-sm font-medium transition-all duration-300 hover:scale-105 group/btn w-fit">
+                    <span>See More</span>
+                    <i class="fas fa-arrow-right text-xs group-hover/btn:translate-x-1 transition-transform duration-300"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+
+          <!-- Fallback for no blogs -->
+          {% if not carousel_blogs %}
+          <div class="carousel-slide absolute inset-0">
+            <div class="absolute inset-0">
+              <img src="{% static 'image/placeholder-5.png' %}" 
+                   class="w-full h-full object-cover" 
+                   alt="No blogs available" />
+              <div class="absolute inset-0 bg-black/40"></div>
+            </div>
+            <div class="absolute inset-0 flex items-center justify-center">
+              <div class="text-center text-white">
+                <h2 class="text-xl sm:text-2xl md:text-3xl font-bold mb-4">Welcome to Our Blog</h2>
+                <p class="text-gray-200">Stay tuned for amazing content!</p>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Navigation Arrows -->
+        {% if carousel_blogs|length > 1 %}
+        <button @click="prevSlide()" 
+                class="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white text-gray-800 rounded-full w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center shadow-lg transition-all duration-300 opacity-0 group-hover:opacity-100 hover:scale-110 z-10">
+          <i class="fas fa-chevron-left text-sm"></i>
+        </button>
+        <button @click="nextSlide()" 
+                class="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white text-gray-800 rounded-full w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center shadow-lg transition-all duration-300 opacity-0 group-hover:opacity-100 hover:scale-110 z-10">
+          <i class="fas fa-chevron-right text-sm"></i>
+        </button>
+
+        <!-- Slide Indicators -->
+        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+          {% for blog in carousel_blogs %}
+          <button @click="currentSlide = {{ forloop.counter0 }}" 
+                  class="w-2 h-2 sm:w-3 sm:h-3 rounded-full transition-all duration-300"
+                  :class="currentSlide === {{ forloop.counter0 }} ? 'bg-white' : 'bg-white/50 hover:bg-white/70'">
+          </button>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Display blogs -->
+      <ul class="border border-gray-400 rounded-lg flex flex-col sm:flex-row justify-between py-3 px-4 gap-3">
+        {% for blog in blogs|slice:"3" %}
+        <a href="{% url 'blog_details' blog.slug %}" 
+           hx-get="{% url 'blog_partial' blog.slug %}" 
+           hx-target="#content" 
+           hx-push-url="{% url 'blog_details' blog.slug %}"
+           hx-swap="innerHTML"
+           class="flex flex-col sm:flex-1">
+          <li class="flex flex-col sm:w-full group gap-y-1">
+            <div class="w-full h-32 sm:h-28 group-hover:scale-105 transition-transform duration-300">
+              {% if blog.featured_image %}
+                <img class="w-full h-full object-cover rounded-lg shadow" src="{{ blog.featured_image.url }}"
+                  alt="{{ blog.title }}" />
+              {% elif blog.featured_image_url %}
+                <img class="w-full h-full object-cover rounded-lg shadow" src="{{ blog.featured_image_url }}"
+                  alt="{{ blog.title }}" />
+              {% else %}
+                <img class="w-full h-full object-cover rounded-lg shadow" src="{% static 'image/placeholder-5.png' %}"
+                  alt="{{ blog.title }}" />
+              {% endif %}
+            </div>
+            <h1 class="text-sm font-semibold line-clamp-2 group-hover:text-blue-600">
+              {{ blog.title }}
+            </h1>
+          </li>
+        </a>
+        {% endfor %}
+      </ul>
+
+      <!-- Add Section -->
+      <div class="w-full flex justify-center ">
+        <img class="w-full max-w-[750px] h-[200px] object-cover rounded-xl" src="{% static 'image/advertise_1.jpg' %}"
+          alt="Advertisement" />
+      </div>
+
+    </div>
+
+    <!-- Middle Section -->
+    <div class="md:col-span-1 px-3 py-2 border border-gray-400 rounded-lg flex flex-col gap-y-4 lg:gap-y-6">
+      {% if latest_blog %}
+      <a href="{% url 'blog_details' latest_blog.slug %}" 
+         hx-get="{% url 'blog_partial' latest_blog.slug %}" 
+         hx-target="#content" 
+         hx-push-url="{% url 'blog_details' latest_blog.slug %}"
+         hx-swap="innerHTML"
+         class="flex flex-col">
+        <div class="flex flex-col gap-1 group">
+          {% if latest_blog.featured_image %}
+            <img class="rounded-md w-full group-hover:scale-102 transition-transform duration-300"
+              src="{{ latest_blog.featured_image.url }}" alt="{{ latest_blog.title }}" />
+          {% elif latest_blog.featured_image_url %}
+            <img class="rounded-md w-full group-hover:scale-102 transition-transform duration-300"
+              src="{{ latest_blog.featured_image_url }}" alt="{{ latest_blog.title }}" />
+          {% else %}
+            <img class="rounded-md w-full group-hover:scale-102 transition-transform duration-300"
+              src="{% static 'image/placeholder-5.png' %}" alt="{{ latest_blog.title }}" />
+          {% endif %}
+          <h1 class="text-sm md:text-base font-semibold pl-1 group-hover:text-blue-600">
+            {{ latest_blog.title|truncatewords:9 }}
+          </h1>
+        </div>
+      </a>
+      {% endif %}
+      <hr class="text-gray-400" />
+
+      <!-- Small blogs list -->
+      <ul class="flex flex-col gap-y-2">
+        {% for blog in blogs|slice:"3" %}
+        <a href="{% url 'blog_details' blog.slug %}" 
+           hx-get="{% url 'blog_partial' blog.slug %}" 
+           hx-target="#content" 
+           hx-push-url="{% url 'blog_details' blog.slug %}"
+           hx-swap="innerHTML"
+           class="flex flex-col">
+          <li
+            class="flex items-center gap-x-3 p-1 border border-gray-300 rounded-lg hover:scale-104 transition-transform duration-300 group">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 flex-shrink-0">
+              {% if blog.featured_image %}
+                <img src="{{ blog.featured_image.url }}" alt="{{ blog.title }}"
+                  class="w-full h-full object-cover rounded-md" />
+              {% elif blog.featured_image_url %}
+                <img src="{{ blog.featured_image_url }}" alt="{{ blog.title }}"
+                  class="w-full h-full object-cover rounded-md" />
+              {% else %}
+                <img src="{% static 'image/placeholder-5.png' %}" alt="{{ blog.title }}"
+                  class="w-full h-full object-cover rounded-md" />
+              {% endif %}
+            </div>
+            <div class="flex flex-col gap-y-1">
+              <h1 class="text-[12px] font-bold group-hover:text-blue-600 line-clamp-1">
+                {{ blog.title }}
+              </h1>
+              <p class="text-xs text-gray-600 line-clamp-2">
+                {{ blog.description|truncatewords:10 }}
+              </p>
+            </div>
+          </li>
+        </a>
+        {% endfor %}
+      </ul>
+
+      <!-- Advertisement Section -->
+      <div class="w-full flex justify-center">
+        <img class="w-full max-w-[480px] h-[320px] object-cover rounded-xl" src="{% static 'image/advertise_1.jpg' %}"
+          alt="Advertisement" />
+      </div>
+
+    </div>
+
+    <!-- Right Section -->
+    <div class="md:col-span-1 flex flex-col gap-y-6 lg:gap-y-8">
+      <!-- Advertisement Section Image -->
+      <div class="w-full justify-center hidden md:flex">
+        <img class="w-full max-w-[300px] h-[250px] object-cover rounded-xl" src="{% static 'image/advertise_1.jpg' %}"
+          alt="Advertisement" />
+      </div>
+
+
+      <!-- Top Authors -->
+      <div>
+        <h1 class="text-lg font-semibold pl-1 mb-4">Top Authors</h1>
+        <ul class="space-y-3">
+          {% for user in top_users|slice:"3" %}
+          <li
+            class="flex items-center justify-between bg-white rounded-xl px-3 py-2 shadow-sm border border-gray-100 hover:shadow-lg transition duration-300 hover:scale-104">
+            <!-- Profile Image -->
+            <div class="relative">
+              <img src="{{ user.profile_picture.url }}"
+                class="w-10 h-10 rounded-full object-cover overflow-hidden border-2 border-blue-500"
+                alt="{{user.first_name}} {{user.last_name}}" />
+            </div>
+            <!-- Author Details -->
+            <div class="flex-1 px-2">
+              <h3 class="font-bold text-gray-800 group-hover:text-blue-600">{{ user.first_name }} {{ user.last_name }}
+              </h3>
+              <p class="text-xs text-gray-600 truncate">{{ user.email }}</p>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <!-- Tags Filter -->
+      <div class="tag-filter">
+        <h1 class="text-lg sm:text-xl font-bold pl-1 mb-4 text-gray-800">Popular Tags</h1>
+        <ul class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <li
+            class="px-3 py-2 flex items-center justify-center bg-gray-100 rounded-lg text-sm font-medium text-gray-700 shadow-sm hover:scale-105 hover:bg-blue-500 hover:text-white cursor-pointer transition">
+            Technology
+          </li>
+          <li
+            class="px-3 py-2 flex items-center justify-center bg-gray-100 rounded-lg text-sm font-medium text-gray-700 shadow-sm hover:scale-105 hover:bg-green-500 hover:text-white cursor-pointer transition">
+            Health
+          </li>
+          <li
+            class="px-3 py-2 flex items-center justify-center bg-gray-100 rounded-lg text-sm font-medium text-gray-700 shadow-sm hover:scale-105 hover:bg-yellow-500 hover:text-white cursor-pointer transition">
+            Travel
+          </li>
+          <li
+            class="px-3 py-2 flex items-center justify-center bg-gray-100 rounded-lg text-sm font-medium text-gray-700 shadow-sm hover:scale-105 hover:bg-pink-500 hover:text-white cursor-pointer transition">
+            Lifestyle
+          </li>
+          <li
+            class="px-3 py-2 flex items-center justify-center bg-gray-100 rounded-lg text-sm font-medium text-gray-700 shadow-sm hover:scale-105 hover:bg-purple-500 hover:text-white cursor-pointer transition">
+            Business
+          </li>
+          <li
+            class="px-3 py-2 flex items-center justify-center bg-gray-100 rounded-lg text-sm font-medium text-gray-700 shadow-sm hover:scale-105 hover:bg-teal-500 hover:text-white cursor-pointer transition">
+            Education
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Show Blogs -->
+  {% include "components/blogs/blog_post_page.html" %}
+
+  <!-- Load More button -->
+  <div class="text-center mt-6 px-4">
+    <a href="{% url 'blogs' %}"
+       hx-get="{% url 'blogs' %}" 
+       hx-target="#content" 
+       hx-push-url="{% url 'blogs' %}"
+       hx-swap="innerHTML"
+       class="inline-block px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-300">
+      Load More →
+    </a>
+  </div>
+</div>
+
+<!-- Alpine.js Carousel Script -->
+<script>
+  function blogCarousel() {
+    return {
+      currentSlide: 0,
+      totalSlides: {{ carousel_blogs|length|default:1 }},
+      autoSlideInterval: null,
+      
+      init() {
+        // Auto-slide every 5 seconds
+        this.startAutoSlide();
+        
+        // Pause auto-slide on hover
+        this.$el.addEventListener('mouseenter', () => this.stopAutoSlide());
+        this.$el.addEventListener('mouseleave', () => this.startAutoSlide());
+      },
+      
+      nextSlide() {
+        this.currentSlide = (this.currentSlide + 1) % this.totalSlides;
+      },
+      
+      prevSlide() {
+        this.currentSlide = this.currentSlide === 0 ? this.totalSlides - 1 : this.currentSlide - 1;
+      },
+      
+      goToSlide(index) {
+        this.currentSlide = index;
+      },
+      
+      startAutoSlide() {
+        if (this.totalSlides > 1) {
+          this.autoSlideInterval = setInterval(() => {
+            this.nextSlide();
+          }, 5000);
+        }
+      },
+      
+      stopAutoSlide() {
+        if (this.autoSlideInterval) {
+          clearInterval(this.autoSlideInterval);
+          this.autoSlideInterval = null;
+        }
+      }
+    }
+  }
+</script>
+
+<!-- Custom CSS for line-clamp (fallback) -->
+<style>
+  .line-clamp-1 {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  
+  .line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Smooth transitions for carousel */
+  .carousel-slide {
+    transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+  }
+
+  /* Responsive text sizes */
+  @media (max-width: 640px) {
+    .carousel-slide h2 {
+      font-size: 1.125rem;
+      line-height: 1.375;
+    }
+    
+    .carousel-slide p {
+      font-size: 0.875rem;
+      line-height: 1.25;
+    }
+  }
+</style>
+
+{% endblock %}
